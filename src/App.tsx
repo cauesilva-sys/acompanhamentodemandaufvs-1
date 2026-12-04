@@ -22,12 +22,13 @@ import { MonthlyDetailTable } from './components/MonthlyDetailTable';
 import { AllPlantsRankingTable } from './components/AllPlantsRankingTable';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
-import { carregarDadosCompletosSheets, normalizarChaveUsina } from './services/sheetsService';
+import { carregarDadosCompletosSheets, normalizarChaveUsina } from './services/sheetService';
 
 export default function App() {
   const [sheetResult, setSheetResult] = useState<SheetParseResult | null>(null);
   const [selectedUsinaId, setSelectedUsinaId] = useState<string>('');
   const [currentUrl, setCurrentUrl] = useState<string>('Conectando ao Google Sheets...');
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -50,8 +51,15 @@ export default function App() {
     setError(null);
 
     try {
-      // 1. Busca os dados da coleta + cadastro (Colunas A, B e C da aba "Informações de demanda")
-      const { anos: dadosDinamicos, cadastro } = await carregarDadosCompletosSheets(undefined, forcarAtualizacao);
+      // 1. Busca os dados da coleta + cadastro (Colunas A, B e C da aba "Informações de demanda") + célula G1
+      const { anos: dadosDinamicos, cadastro, ultimaAtualizacao: carimboG1 } = await carregarDadosCompletosSheets(
+        undefined,
+        forcarAtualizacao
+      );
+
+      if (carimboG1) {
+        setUltimaAtualizacao(carimboG1);
+      }
 
       if (!dadosDinamicos || dadosDinamicos.length === 0) {
         throw new Error('Não foi possível carregar os dados da planilha Google Sheets.');
@@ -315,7 +323,14 @@ export default function App() {
           onTabChange={(tab) => setActiveTab(tab)}
         />
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 space-y-6">
+<main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 space-y-6">
+       <div className="flex justify-end">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            {ultimaAtualizacao || `Sincronizado em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}
+          </span>
+        </div>
+
           <DataSourceToolbar
             sheetResult={sheetResult}
             isLoading={isLoading}
@@ -344,6 +359,7 @@ export default function App() {
                 setSelectedUsinaId(id);
                 showToast('Usina selecionada para foco no gráfico.');
               }}
+              ultimaAtualizacao={ultimaAtualizacao}
             />
           )}
 
